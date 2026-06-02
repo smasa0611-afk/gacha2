@@ -107,19 +107,6 @@
       text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 209, 102, 0.28);
     }
 
-    .selector {
-      width: min(620px, 100%);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      padding: 8px;
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius);
-      background: rgba(2, 8, 23, 0.52);
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.26);
-    }
-
-    .person-btn,
     .spin-btn {
       border: 0;
       cursor: pointer;
@@ -129,22 +116,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .person-btn {
-      min-height: 54px;
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: clamp(16px, 4vw, 20px);
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .person-btn.active {
-      color: #111827;
-      background: linear-gradient(135deg, #fff7cc, var(--gold));
-      box-shadow: 0 0 24px var(--shadow-gold);
-    }
-
-    .person-btn:disabled,
     .spin-btn:disabled {
       cursor: not-allowed;
       opacity: 0.68;
@@ -501,15 +472,6 @@
         gap: 16px;
       }
 
-      .selector {
-        gap: 7px;
-        padding: 7px;
-      }
-
-      .person-btn {
-        min-height: 50px;
-      }
-
       .wheel-shell {
         padding: 10px;
       }
@@ -537,22 +499,16 @@
       <h1>Highschool@will<br>紹介ガチャルーレット</h1>
     </header>
 
-    <section class="selector" aria-label="紹介人数を選択">
-      <button class="person-btn active" type="button" data-person="first">紹介1人目</button>
-      <button class="person-btn" type="button" data-person="second">紹介2人目</button>
-      <button class="person-btn" type="button" data-person="third">紹介3人目</button>
-    </section>
-
     <section class="stage" aria-label="ガチャルーレット">
       <div class="pointer" aria-hidden="true"></div>
-      <div class="sparkles" id="sparkles" aria-hidden="true">
+      <div class="sparkles show" aria-hidden="true">
         <span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
       <div class="wheel-shell">
-        <div class="wheel" id="wheel">
+        <div class="wheel special" id="wheel">
           <div class="slice-label first" id="labelOne">赤</div>
           <div class="slice-label second" id="labelTwo">青</div>
-          <div class="slice-label third" id="labelThree">ゴールド</div>
+          <div class="slice-label third gold-text" id="labelThree">ゴールド</div>
           <div class="slice-label fourth" id="labelFour">赤</div>
           <div class="slice-label fifth" id="labelFive">青</div>
         </div>
@@ -562,7 +518,7 @@
 
     <section class="controls">
       <button class="spin-btn" type="button" id="spinButton">ガチャを回す！</button>
-      <div class="status" id="status">紹介人数を選んで、ガチャを回そう！</div>
+      <div class="status" id="status">ガチャを回そう！</div>
     </section>
 
     <section class="result-box" id="resultBox" aria-live="polite">
@@ -572,21 +528,11 @@
   </main>
 
   <script>
-    const prizes = {
-      first: [
-        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [45, 225] },
-        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [135, 315] }
-      ],
-      second: [
-        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [45, 225] },
-        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [135, 315] }
-      ],
-      third: [
-        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [41, 225] },
-        { name: "ゴールド", className: "result-gold", message: "超レア！極細ゴールド大当たり！", angles: [90] },
-        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [138.5, 315] }
-      ]
-    };
+    const prizes = [
+      { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [41, 225] },
+      { name: "ゴールド", className: "result-gold", message: "超レア！極細ゴールド大当たり！", angles: [90] },
+      { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [138.5, 315] }
+    ];
 
     const wheel = document.getElementById("wheel");
     const spinButton = document.getElementById("spinButton");
@@ -594,13 +540,6 @@
     const resultText = document.getElementById("result");
     const messageText = document.getElementById("message");
     const resultBox = document.getElementById("resultBox");
-    const labelOne = document.getElementById("labelOne");
-    const labelTwo = document.getElementById("labelTwo");
-    const labelThree = document.getElementById("labelThree");
-    const labelFour = document.getElementById("labelFour");
-    const labelFive = document.getElementById("labelFive");
-    const sparkles = document.getElementById("sparkles");
-    const personButtons = Array.from(document.querySelectorAll(".person-btn"));
     const sounds = {
       start: createSound("assets/sounds/gacha-start.mp3"),
       spin: createSound("assets/sounds/roulette-spin.mp3", true),
@@ -608,29 +547,8 @@
       jackpot: createSound("assets/sounds/gold-jackpot.mp3")
     };
 
-    let selectedPerson = "first";
     let isSpinning = false;
     let currentRotation = 0;
-
-    function updateWheel(person) {
-      const currentPrizes = prizes[person];
-      const isSpecial = person === "third";
-
-      labelOne.textContent = currentPrizes[0].name;
-      labelTwo.textContent = isSpecial ? currentPrizes[2].name : currentPrizes[1].name;
-      labelThree.textContent = isSpecial ? currentPrizes[1].name : "";
-      labelFour.textContent = currentPrizes[0].name;
-      labelFive.textContent = isSpecial ? currentPrizes[2].name : currentPrizes[1].name;
-      labelOne.classList.remove("gold-text");
-      labelTwo.classList.remove("gold-text");
-      labelThree.classList.toggle("gold-text", isSpecial);
-      wheel.classList.toggle("special", isSpecial);
-      sparkles.classList.toggle("show", isSpecial);
-
-      resultBox.classList.remove("special-result");
-      setResult("結果：?", "", "結果はここに表示されます");
-      statusText.textContent = isSpecial ? "紹介3人目は特別ガチャ！" : "紹介人数を選んで、ガチャを回そう！";
-    }
 
     function setResult(text, className, message) {
       resultText.className = "result";
@@ -657,9 +575,6 @@
     }
 
     function setControlsDisabled(disabled) {
-      personButtons.forEach((button) => {
-        button.disabled = disabled;
-      });
       spinButton.disabled = disabled;
     }
 
@@ -682,37 +597,21 @@
       audio.currentTime = 0;
     }
 
-    function pickPrize(currentPrizes, isSpecial) {
-      if (!isSpecial) {
-        return currentPrizes[Math.floor(Math.random() * currentPrizes.length)];
-      }
-
+    function pickPrize() {
       const randomAngle = Math.random() * 360;
       if (randomAngle < 173) {
-        return currentPrizes[0];
+        return prizes[0];
       }
       if (randomAngle < 186) {
-        return currentPrizes[1];
+        return prizes[1];
       }
-      return currentPrizes[2];
+      return prizes[2];
     }
-
-    personButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        if (isSpinning) return;
-
-        selectedPerson = button.dataset.person;
-        personButtons.forEach((item) => item.classList.toggle("active", item === button));
-        updateWheel(selectedPerson);
-      });
-    });
 
     spinButton.addEventListener("click", () => {
       if (isSpinning) return;
 
-      const currentPrizes = prizes[selectedPerson];
-      const isSpecial = selectedPerson === "third";
-      const prize = pickPrize(currentPrizes, isSpecial);
+      const prize = pickPrize();
       const prizeAngle = prize.angles[Math.floor(Math.random() * prize.angles.length)];
       const fullTurns = 6 + Math.floor(Math.random() * 3);
       const currentAngle = ((currentRotation % 360) + 360) % 360;
@@ -749,8 +648,6 @@
         setControlsDisabled(false);
       }, 4200);
     });
-
-    updateWheel(selectedPerson);
   </script>
 </body>
 </html>
