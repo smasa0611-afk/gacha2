@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Highschool@will 紹介ガチャルーレット</title>
+  <style>
+    :root {
+      --bg-top: #050914;
+      --bg-bottom: #02030a;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-border: rgba(255, 255, 255, 0.18);
+      --text: #ffffff;
+      --muted: #cbd5e1;
+      --red: #ef233c;
+      --blue: #1d7cff;
+      --gold: #ffd166;
+      --gold-deep: #b7791f;
+      --black-gold: #111111;
+      --button: #f7c948;
+      --button-text: #111827;
+      --shadow-gold: rgba(255, 209, 102, 0.55);
+      --shadow-red: rgba(239, 35, 60, 0.45);
+      --shadow-blue: rgba(29, 124, 255, 0.45);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Arial", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 12%, rgba(239, 35, 60, 0.2), transparent 28%),
+        radial-gradient(circle at 80% 18%, rgba(255, 209, 102, 0.2), transparent 30%),
+        radial-gradient(circle at 50% 95%, rgba(29, 124, 255, 0.22), transparent 36%),
+        linear-gradient(160deg, var(--bg-top), #07142c 48%, var(--bg-bottom));
+      overflow-x: hidden;
+    }
+
+    body.flash::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      background: rgba(255, 235, 175, 0.52);
+      animation: screenFlash 0.72s ease-out forwards;
+    }
+
+    body.special-flash::before {
+      background:
+        radial-gradient(circle, rgba(255, 236, 153, 0.86), rgba(255, 214, 102, 0.3) 34%, transparent 68%);
+      animation: screenFlash 1.05s ease-out forwards;
+    }
+
+    .app {
+      width: min(960px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 28px 18px 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header {
+      width: 100%;
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .brand::before,
+    .brand::after {
+      content: "";
+      width: 38px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .brand::after {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 6vw, 52px);
+      line-height: 1.12;
+      letter-spacing: 0;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 209, 102, 0.28);
+    }
+
+    .selector {
+      width: min(620px, 100%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      background: rgba(2, 8, 23, 0.52);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.26);
+    }
+
+    .person-btn,
+    .spin-btn {
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 900;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .person-btn {
+      min-height: 54px;
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: clamp(16px, 4vw, 20px);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .person-btn.active {
+      color: #111827;
+      background: linear-gradient(135deg, #fff7cc, var(--gold));
+      box-shadow: 0 0 24px var(--shadow-gold);
+    }
+
+    .person-btn:disabled,
+    .spin-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.68;
+    }
+
+    .stage {
+      position: relative;
+      width: min(470px, calc(100vw - 34px));
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      margin-top: 4px;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -4px;
+      z-index: 5;
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-top: 44px solid var(--gold);
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    .wheel-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 14px;
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.9) 0deg 4deg, var(--gold) 4deg 8deg, #8a5b12 8deg 12deg),
+        linear-gradient(135deg, #fff2a8, #b7791f);
+      box-shadow:
+        0 0 0 6px rgba(255, 255, 255, 0.06),
+        0 0 42px rgba(255, 209, 102, 0.26),
+        0 32px 80px rgba(0, 0, 0, 0.5);
+    }
+
+    .wheel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 6px solid rgba(255, 255, 255, 0.24);
+      transform: rotate(0deg);
+      transition: transform 4.1s cubic-bezier(0.12, 0.72, 0.08, 1);
+      background: conic-gradient(
+        var(--red) 0deg 90deg,
+        var(--blue) 90deg 180deg,
+        var(--red) 180deg 270deg,
+        var(--blue) 270deg 360deg
+      );
+    }
+
+    .wheel.special {
+      background:
+        conic-gradient(
+          var(--red) 0deg 82deg,
+          #101827 82deg 85deg,
+          #6b3b00 85deg 86deg,
+          #ffb000 86deg 88deg,
+          #fff7a8 88deg 90deg,
+          #ffe100 90deg 92deg,
+          #c87900 92deg 94deg,
+          #101827 94deg 97deg,
+          var(--blue) 97deg 180deg,
+          var(--red) 180deg 270deg,
+          var(--blue) 270deg 360deg
+        );
+      box-shadow:
+        inset 0 0 0 6px rgba(255, 255, 255, 0.2),
+        inset 0 0 0 8px rgba(255, 255, 255, 0.12);
+    }
+
+    .wheel.special::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: 50%;
+      pointer-events: none;
+      background:
+        conic-gradient(
+          transparent 0deg 83deg,
+          rgba(255, 211, 0, 0.88) 86deg,
+          rgba(255, 255, 210, 1) 90deg,
+          rgba(255, 177, 0, 0.88) 94deg,
+          transparent 97deg 360deg
+        );
+      mix-blend-mode: screen;
+    }
+
+    .wheel.spinning {
+      transition: transform 4.1s cubic-bezier(0.12, 0.72, 0.08, 1);
+    }
+
+    .slice-label {
+      position: absolute;
+      z-index: 2;
+      width: auto;
+      height: auto;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      color: #ffffff;
+      font-size: clamp(28px, 7vw, 44px);
+      font-weight: 1000;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.58);
+    }
+
+    .slice-label.gold-text {
+      color: #1a1200;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 16px rgba(255, 255, 255, 0.75);
+    }
+
+    .slice-label.first {
+      left: 72%;
+      top: 28%;
+      transform: translate(-50%, -50%);
+    }
+
+    .slice-label.second {
+      left: 72%;
+      top: 72%;
+      transform: translate(-50%, -50%);
+    }
+
+    .slice-label.fourth {
+      left: 28%;
+      top: 72%;
+      transform: translate(-50%, -50%);
+    }
+
+    .slice-label.fifth {
+      left: 28%;
+      top: 28%;
+      transform: translate(-50%, -50%);
+    }
+
+    .slice-label.third {
+      display: none;
+    }
+
+    .wheel.special .slice-label {
+      display: flex;
+    }
+
+    .wheel.special .slice-label.first {
+      left: 69%;
+      top: 31%;
+      transform: translate(-50%, -50%);
+    }
+
+    .wheel.special .slice-label.second {
+      left: 73%;
+      top: 69%;
+      transform: translate(-50%, -50%);
+    }
+
+    .wheel.special .slice-label.fourth {
+      left: 27%;
+      top: 69%;
+      transform: translate(-50%, -50%);
+    }
+
+    .wheel.special .slice-label.fifth {
+      left: 27%;
+      top: 31%;
+      transform: translate(-50%, -50%);
+    }
+
+    .wheel.special .slice-label.third {
+      display: flex;
+      left: 80%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 3px 8px;
+      color: #4a2b00;
+      font-size: clamp(10px, 2.2vw, 14px);
+      letter-spacing: 0;
+      white-space: nowrap;
+      text-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 10px rgba(255, 255, 255, 0.95),
+        0 0 16px rgba(255, 207, 0, 0.95);
+    }
+
+    .center-badge {
+      position: absolute;
+      inset: 50%;
+      z-index: 4;
+      width: min(168px, 38vw);
+      height: min(168px, 38vw);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 16px;
+      color: #111827;
+      font-size: clamp(18px, 4vw, 26px);
+      font-weight: 1000;
+      line-height: 1.05;
+      background: radial-gradient(circle at 30% 25%, #ffffff, #ffe18a 52%, #c58b1f);
+      border: 5px solid rgba(255, 255, 255, 0.74);
+      box-shadow: 0 0 30px rgba(255, 209, 102, 0.7), inset 0 -10px 22px rgba(132, 84, 0, 0.24);
+    }
+
+    .sparkles {
+      position: absolute;
+      inset: -16px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+
+    .sparkles.show {
+      opacity: 1;
+      animation: sparklePulse 1.4s ease-in-out infinite;
+    }
+
+    .sparkles span {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #fff5b8;
+      clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+      filter: drop-shadow(0 0 10px var(--gold));
+    }
+
+    .sparkles span:nth-child(1) { top: 10%; left: 7%; }
+    .sparkles span:nth-child(2) { top: 8%; right: 11%; width: 16px; height: 16px; }
+    .sparkles span:nth-child(3) { bottom: 15%; left: 8%; width: 15px; height: 15px; }
+    .sparkles span:nth-child(4) { bottom: 9%; right: 7%; }
+    .sparkles span:nth-child(5) { top: 50%; right: -1%; width: 14px; height: 14px; }
+    .sparkles span:nth-child(6) { top: 45%; left: -2%; }
+
+    .controls {
+      width: min(620px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spin-btn {
+      width: min(420px, 100%);
+      min-height: 68px;
+      border-radius: var(--radius);
+      color: var(--button-text);
+      font-size: clamp(22px, 6vw, 30px);
+      background: linear-gradient(135deg, #fff4b3, var(--button) 45%, #f59e0b);
+      box-shadow: 0 12px 0 #8a5b12, 0 0 32px var(--shadow-gold);
+    }
+
+    .spin-btn:not(:disabled):active {
+      transform: translateY(8px);
+      box-shadow: 0 4px 0 #8a5b12, 0 0 22px var(--shadow-gold);
+    }
+
+    .status {
+      min-height: 30px;
+      color: var(--muted);
+      font-size: clamp(17px, 4.3vw, 22px);
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .status.beating {
+      color: #fff3b0;
+      animation: beat 0.62s ease-in-out infinite alternate;
+    }
+
+    .result-box {
+      width: min(620px, 100%);
+      min-height: 128px;
+      padding: 18px;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.27);
+      backdrop-filter: blur(8px);
+    }
+
+    .result {
+      margin: 0;
+      font-size: clamp(34px, 10vw, 68px);
+      line-height: 1.05;
+      font-weight: 1000;
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.2);
+    }
+
+    .result.pop {
+      animation: resultPop 0.76s cubic-bezier(0.14, 1.34, 0.34, 1);
+    }
+
+    .message {
+      margin: 12px 0 0;
+      min-height: 30px;
+      color: var(--muted);
+      font-size: clamp(18px, 4.5vw, 25px);
+      font-weight: 900;
+    }
+
+    .result-red { color: #ff5b6d; text-shadow: 0 0 24px var(--shadow-red); }
+    .result-blue { color: #66a7ff; text-shadow: 0 0 24px var(--shadow-blue); }
+    .result-gold { color: #ffe17a; text-shadow: 0 0 34px var(--shadow-gold); }
+    .result-blackgold {
+      color: #111111;
+      -webkit-text-stroke: 2px #ffd166;
+      text-shadow: 0 0 30px var(--shadow-gold), 0 5px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .special-result {
+      border-color: rgba(255, 209, 102, 0.8);
+      box-shadow: 0 0 38px rgba(255, 209, 102, 0.42), 0 18px 44px rgba(0, 0, 0, 0.28);
+      background:
+        linear-gradient(135deg, rgba(255, 209, 102, 0.16), rgba(255, 255, 255, 0.07)),
+        var(--panel);
+    }
+
+    @keyframes beat {
+      from { transform: scale(1); opacity: 0.74; }
+      to { transform: scale(1.06); opacity: 1; }
+    }
+
+    @keyframes resultPop {
+      0% { transform: scale(0.64); opacity: 0; }
+      58% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes screenFlash {
+      0% { opacity: 0; }
+      18% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes sparklePulse {
+      0%, 100% { transform: scale(0.98) rotate(0deg); filter: brightness(1); }
+      50% { transform: scale(1.05) rotate(8deg); filter: brightness(1.3); }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        padding: 22px 12px 28px;
+        gap: 16px;
+      }
+
+      .selector {
+        gap: 7px;
+        padding: 7px;
+      }
+
+      .person-btn {
+        min-height: 50px;
+      }
+
+      .wheel-shell {
+        padding: 10px;
+      }
+
+      .wheel {
+        border-width: 4px;
+      }
+
+      .slice-label {
+        padding-right: 15px;
+      }
+
+      .pointer {
+        border-left-width: 18px;
+        border-right-width: 18px;
+        border-top-width: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">Referral Event</div>
+      <h1>Highschool@will<br>紹介ガチャルーレット</h1>
+    </header>
+
+    <section class="selector" aria-label="紹介人数を選択">
+      <button class="person-btn active" type="button" data-person="first">紹介1人目</button>
+      <button class="person-btn" type="button" data-person="second">紹介2人目</button>
+      <button class="person-btn" type="button" data-person="third">紹介3人目</button>
+    </section>
+
+    <section class="stage" aria-label="ガチャルーレット">
+      <div class="pointer" aria-hidden="true"></div>
+      <div class="sparkles" id="sparkles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="wheel-shell">
+        <div class="wheel" id="wheel">
+          <div class="slice-label first" id="labelOne">赤</div>
+          <div class="slice-label second" id="labelTwo">青</div>
+          <div class="slice-label third" id="labelThree">ゴールド</div>
+          <div class="slice-label fourth" id="labelFour">赤</div>
+          <div class="slice-label fifth" id="labelFive">青</div>
+        </div>
+        <div class="center-badge">@will<br>ガチャ</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button class="spin-btn" type="button" id="spinButton">ガチャを回す！</button>
+      <div class="status" id="status">紹介人数を選んで、ガチャを回そう！</div>
+    </section>
+
+    <section class="result-box" id="resultBox" aria-live="polite">
+      <p class="result" id="result">結果：?</p>
+      <p class="message" id="message">結果はここに表示されます</p>
+    </section>
+  </main>
+
+  <script>
+    const prizes = {
+      first: [
+        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [45, 225] },
+        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [135, 315] }
+      ],
+      second: [
+        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [45, 225] },
+        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [135, 315] }
+      ],
+      third: [
+        { name: "赤", className: "result-red", message: "情熱の赤！おめでとう！", angles: [41, 225] },
+        { name: "ゴールド", className: "result-gold", message: "超レア！極細ゴールド大当たり！", angles: [90] },
+        { name: "青", className: "result-blue", message: "知性の青！おめでとう！", angles: [138.5, 315] }
+      ]
+    };
+
+    const wheel = document.getElementById("wheel");
+    const spinButton = document.getElementById("spinButton");
+    const statusText = document.getElementById("status");
+    const resultText = document.getElementById("result");
+    const messageText = document.getElementById("message");
+    const resultBox = document.getElementById("resultBox");
+    const labelOne = document.getElementById("labelOne");
+    const labelTwo = document.getElementById("labelTwo");
+    const labelThree = document.getElementById("labelThree");
+    const labelFour = document.getElementById("labelFour");
+    const labelFive = document.getElementById("labelFive");
+    const sparkles = document.getElementById("sparkles");
+    const personButtons = Array.from(document.querySelectorAll(".person-btn"));
+    const sounds = {
+      start: createSound("assets/sounds/gacha-start.mp3"),
+      spin: createSound("assets/sounds/roulette-spin.mp3", true),
+      stop: createSound("assets/sounds/gacha-stop.mp3"),
+      jackpot: createSound("assets/sounds/gold-jackpot.mp3")
+    };
+
+    let selectedPerson = "first";
+    let isSpinning = false;
+    let currentRotation = 0;
+
+    function updateWheel(person) {
+      const currentPrizes = prizes[person];
+      const isSpecial = person === "third";
+
+      labelOne.textContent = currentPrizes[0].name;
+      labelTwo.textContent = isSpecial ? currentPrizes[2].name : currentPrizes[1].name;
+      labelThree.textContent = isSpecial ? currentPrizes[1].name : "";
+      labelFour.textContent = currentPrizes[0].name;
+      labelFive.textContent = isSpecial ? currentPrizes[2].name : currentPrizes[1].name;
+      labelOne.classList.remove("gold-text");
+      labelTwo.classList.remove("gold-text");
+      labelThree.classList.toggle("gold-text", isSpecial);
+      wheel.classList.toggle("special", isSpecial);
+      sparkles.classList.toggle("show", isSpecial);
+
+      resultBox.classList.remove("special-result");
+      setResult("結果：?", "", "結果はここに表示されます");
+      statusText.textContent = isSpecial ? "紹介3人目は特別ガチャ！" : "紹介人数を選んで、ガチャを回そう！";
+    }
+
+    function setResult(text, className, message) {
+      resultText.className = "result";
+      if (className) {
+        resultText.classList.add(className);
+      }
+      resultText.textContent = text;
+      messageText.textContent = message;
+    }
+
+    function flashScreen(isSpecial) {
+      document.body.classList.remove("flash", "special-flash");
+      void document.body.offsetWidth;
+      document.body.classList.add(isSpecial ? "special-flash" : "flash");
+      window.setTimeout(() => {
+        document.body.classList.remove("flash", "special-flash");
+      }, isSpecial ? 1100 : 800);
+    }
+
+    function popResult() {
+      resultText.classList.remove("pop");
+      void resultText.offsetWidth;
+      resultText.classList.add("pop");
+    }
+
+    function setControlsDisabled(disabled) {
+      personButtons.forEach((button) => {
+        button.disabled = disabled;
+      });
+      spinButton.disabled = disabled;
+    }
+
+    function createSound(src, loop = false) {
+      const audio = new Audio(src);
+      audio.preload = "auto";
+      audio.loop = loop;
+      return audio;
+    }
+
+    function playSound(audio) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {
+        // 音源未配置やブラウザの再生制限時も、ガチャ本体は止めない。
+      });
+    }
+
+    function stopSound(audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+
+    function pickPrize(currentPrizes, isSpecial) {
+      if (!isSpecial) {
+        return currentPrizes[Math.floor(Math.random() * currentPrizes.length)];
+      }
+
+      const randomAngle = Math.random() * 360;
+      if (randomAngle < 173) {
+        return currentPrizes[0];
+      }
+      if (randomAngle < 186) {
+        return currentPrizes[1];
+      }
+      return currentPrizes[2];
+    }
+
+    personButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (isSpinning) return;
+
+        selectedPerson = button.dataset.person;
+        personButtons.forEach((item) => item.classList.toggle("active", item === button));
+        updateWheel(selectedPerson);
+      });
+    });
+
+    spinButton.addEventListener("click", () => {
+      if (isSpinning) return;
+
+      const currentPrizes = prizes[selectedPerson];
+      const isSpecial = selectedPerson === "third";
+      const prize = pickPrize(currentPrizes, isSpecial);
+      const prizeAngle = prize.angles[Math.floor(Math.random() * prize.angles.length)];
+      const fullTurns = 6 + Math.floor(Math.random() * 3);
+      const currentAngle = ((currentRotation % 360) + 360) % 360;
+      const targetAngle = (360 - prizeAngle) % 360;
+      const targetRotation = fullTurns * 360 + ((targetAngle - currentAngle + 360) % 360);
+
+      isSpinning = true;
+      playSound(sounds.start);
+      playSound(sounds.spin);
+      setControlsDisabled(true);
+      resultBox.classList.remove("special-result");
+      setResult("結果：?", "", "");
+      statusText.textContent = "ドキドキ…";
+      statusText.classList.add("beating");
+      wheel.classList.add("spinning");
+
+      currentRotation += targetRotation;
+      wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+      window.setTimeout(() => {
+        const isGoldPrize = prize.name === "ゴールド";
+        stopSound(sounds.spin);
+        playSound(sounds.stop);
+        if (isGoldPrize) {
+          window.setTimeout(() => playSound(sounds.jackpot), 260);
+        }
+        setResult(`結果：${prize.name}！`, prize.className, prize.message);
+        resultBox.classList.toggle("special-result", isGoldPrize);
+        statusText.textContent = "おめでとうございます！";
+        statusText.classList.remove("beating");
+        flashScreen(isGoldPrize);
+        popResult();
+        isSpinning = false;
+        setControlsDisabled(false);
+      }, 4200);
+    });
+
+    updateWheel(selectedPerson);
+  </script>
+</body>
+</html>
